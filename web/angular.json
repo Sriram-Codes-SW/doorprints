@@ -36,7 +36,8 @@
                 "bundleName": "maplibre",
                 "inject": false
               },
-              "src/styles.css"
+              "src/styles.css",
+              "src/map-credits.css"
             ]
           },
           "configurations": {
