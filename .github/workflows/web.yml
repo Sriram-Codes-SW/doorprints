@@ -39,7 +39,7 @@
 #   before its account, token or secrets existed). New jobs: firebase-config (checks web/firebase.json and installs
 #   the pinned firebase-tools on every run, pull requests included), firebase-setup (is the owner's setup present?
 #   keeps main green and records no deployment until it is) and deploy-firebase (Workload Identity Federation,
-#   firebase-tools 15.30.2 from .github/firebase-tools, live header check with an overall deadline). The build no
+#   firebase-tools 15.40.0 from .github/firebase-tools, live header check with an overall deadline). The build no
 #   longer requires _headers/_redirects: the Web team moves the headers to web/firebase.json and deletes both files;
 #   pwa-files warns if they come back. Triggers also cover .github/firebase-tools/** (Dependabot npm updates).
 #
