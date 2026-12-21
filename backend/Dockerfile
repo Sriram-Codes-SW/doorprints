@@ -22,7 +22,7 @@ RUN mvn -q -B dependency:go-offline
 COPY src src
 RUN mvn -q -B package -DskipTests
 
-FROM eclipse-temurin:25-jre@sha256:9d77fb5aea608a432ba5d27f56955e785b8f7f2f646672f702d1c662d4de556c
+FROM eclipse-temurin:25-jre@sha256:daac5882d913911e9e6a8636545b89fa774963a97a2f18f57825d288246ff15a
 WORKDIR /app
 # Take the distribution's security fixes that are newer than the base image (Trivy's HIGH gate, TC-S-05, failed on an
 # OpenSSL fix published the day before the image was rebuilt); the lists are removed again so the layer stays small.
