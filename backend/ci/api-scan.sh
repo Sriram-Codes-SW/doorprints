@@ -131,6 +131,34 @@ if [ ! -s "$out/zap.json" ]; then
   exit 1
 fi
 
+# Diagnostics only (never changes the verdict): when ZAP reported a SQL injection (rule 40018), replay its boolean pairs on
+# PUT /api/records/{type}/{id} from inside the network and print the status and the first 300 characters of each answer,
+# so the job log shows whether the two answers really differ and why (the report holds no response bodies). The key
+# goes in through the environment and is never printed. The database is the scan's throwaway one.
+if grep -q '"pluginid": *"40018"' "$out/zap.json"; then
+  echo "::group::replay of the SQL injection pairs on PUT /api/records (diagnostic)"
+  docker run --rm --network "$net" -e KEY="$key" --entrypoint python3 "$zap_image" -c '
+import os, urllib.request, urllib.parse
+key = os.environ["KEY"]
+def send(path, body, ctype="application/json"):
+    req = urllib.request.Request("http://api:8080" + path, data=body.encode(), method="PUT",
+                                 headers={"X-API-Key": key, "Content-Type": ctype})
+    try:
+        r = urllib.request.urlopen(req, timeout=20)
+        status, text = r.status, r.read().decode("utf-8", "replace")
+    except urllib.error.HTTPError as e:
+        status, text = e.code, e.read().decode("utf-8", "replace")
+    print(f"PUT {path} body={body[:40]!r} -> {status} {text[:300]!r}")
+    return status, text
+for v in ["John Doe AND 1=1", "John Doe OR 1=1", "John Doe AND 1=2", "John Doe\x27 AND \x271\x27=\x271\x27 --", "John Doe\x27 AND \x271\x27=\x272\x27 --"]:
+    q = urllib.parse.quote(v, safe="")
+    send("/api/records/type/" + q, "{}")
+    send("/api/records/" + q + "/id", "{}")
+    send("/api/records/type/id", "{\"type\":\"type\",\"id\":\"id\",\"updatedAt\":\"2026-01-01T00:00:00Z\",\"deleted\":false,\"payload\":\"" + v.replace("\x27", "\\u0027") + "\"}")
+' 2>&1 | cut -c1-700 || true
+  echo "::endgroup::"
+fi
+
 # The threshold (docs/06 section 11): no High-risk alert. Medium and lower are listed for the release review.
 python3 - "$out/zap.json" <<'PY'
 import json, sys
@@ -150,8 +178,9 @@ def evidence(a):
     headers are not printed (they carry this run's throwaway key); each value is cut to 300 characters."""
     print(f"::group::evidence for {a.get('name')} (rule {a.get('pluginid')})")
     for inst in a.get("instances", []):
-        for field in ("uri", "method", "param", "attack", "evidence", "otherinfo"):
+        for field in ("uri", "method", "param", "attack", "evidence"):
             print(f"  {field}: {clip(inst.get(field))}")
+        print(f"  otherinfo: {clip(inst.get('otherinfo'), 1200)}")
         for field in ("requestbody", "responseheader", "responsebody"):
             if inst.get(field):
                 print(f"  {field}: {clip(inst.get(field))}")
