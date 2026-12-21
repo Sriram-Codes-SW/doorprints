@@ -3,8 +3,8 @@
 | Field | Value |
 |---|---|
 | Document | SSDLC document index |
-| Version | 0.151 |
-| Date | 2026-11-05 |
+| Version | 0.153 |
+| Date | 2026-12-21 |
 | Author | Claude (Cowork) |
 | Status | Draft |
 
@@ -49,6 +49,8 @@
 | 0.149 | 2026-11-05 | Claude (Code), engineer | The backend Maven bumps of Dependabot #409 (Spring Boot 4.1.2, Spring AI 2.0.2, springdoc 3.2.0) with the one contract test they change: [ai/ai-design.md](ai/ai-design.md) v0.83 (15.3). |
 | 0.150 | 2026-11-05 | Claude (Code), engineer | Dependabot auto-merge (`chore/dependabot-auto-merge`): 07 v0.81 (§3.3), 02 v0.104 (T-T25), 14 v0.211 (§7). |
 | 0.151 | 2026-11-05 | Claude (Code), engineer | Dependabot auto-merge, the known limit (`docs/dependabot-auto-merge-limits`): 07 v0.82 (§3.3), 02 v0.105 (T-T25). |
+| 0.152 | 2026-12-21 | Claude (Code), engineer | Dependabot auto-merge: the pip allowlist also takes `guide/requirements.in` (07 v0.83). |
+| 0.153 | 2026-12-21 | Claude (Code), engineer | Android Gradle bumps (`fix/android-gradle-bumps-2026-12`, supersedes #446): compileSdk 37.1, Gradle 9.9.4, Kotlin 2.5.0, Compose BOM 2026.12.00 and Multiplatform 1.13.0, Robolectric 4.18.1 (07 v0.84). |
 | 0.112 | 2026-10-06 | Claude | The review backlog: docs/01 v0.41, 06 v0.131 (section 10.1), 07 v0.60, 14 v0.89. |
 | 0.111 | 2026-10-06 | Claude | Full-system review fixes and the manual test checklist (`docs/ops/manual-test-checklist.md`): docs/07 v0.59, docs/14 v0.88. |
 | 0.110 | 2026-10-06 | Claude | Review fixes on PR #139: docs/10 v0.149, 06 v0.130, 15 v0.27. |
