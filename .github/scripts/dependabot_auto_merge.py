@@ -26,7 +26,7 @@ Two modes, both run by .github/workflows/dependabot-auto-merge.yml from main's c
            own token would not start CI, so the rebase is Dependabot's own push.
 
 The allowlist is deliberately small: a digest-only move of the same Docker tag in the two backend Dockerfiles, and a
-minor or patch step of the user guide's pip packages. Everything else (npm, Gradle, Maven, GitHub Actions, majors, security
+minor or patch step of the user guide's pip packages (the pin in guide/requirements.in and the hashes in requirements.txt). Everything else (npm, Gradle, Maven, GitHub Actions, majors, security
 groups) stays for a person. Nothing is read from the pull request's own files: only its metadata, its commits and the list of
 changed paths, as data.
 """
@@ -45,7 +45,7 @@ DEPENDENCY_BLOCK = re.compile(r"^updated-dependencies:", re.MULTILINE)
 # Docker has no semver step in a digest-only move: the commit message carries no update-type line at all.
 POLICY = {
     "docker": (set(), re.compile(r"^backend/(db/)?Dockerfile$")),
-    "pip": ({"minor", "patch"}, re.compile(r"^guide/requirements\.txt$")),
+    "pip": ({"minor", "patch"}, re.compile(r"^guide/requirements\.(txt|in)$")),
 }
 
 

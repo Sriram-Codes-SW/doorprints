@@ -3,8 +3,8 @@
 | Field | Value |
 |---|---|
 | Document | Secure build, CI/CD and deployment guide |
-| Version | 0.82 |
-| Date | 2026-11-05 |
+| Version | 0.83 |
+| Date | 2026-12-21 |
 | Author | Claude (Cowork) |
 | Status | Draft |
 
@@ -94,6 +94,7 @@
 | 0.80 | 2026-10-21 | Claude (Code), engineer | §2 supply chain (the self-run pentest, [ops/pentest-2026-10-21.md](ops/pentest-2026-10-21.md) PT-3, PT-4): the scanner images (Trivy, Semgrep, the secret scanner) are pinned by digest, as planned once their tags had run, and `check-dockerfile-pins.py` checks the images CI runs and the Gradle wrapper's `distributionSha256Sum`. |
 | 0.81 | 2026-11-05 | Claude (Code), engineer | **Dependabot auto-merge** (owner, 2026-11-05; `chore/dependabot-auto-merge`): new §3.3 and the `contents: write` exception in the workflows row. The workflow `dependabot-auto-merge.yml` and `.github/scripts/dependabot_auto_merge.py` turn on auto-merge for a digest-only Docker move in the two backend Dockerfiles and a minor or patch step of the guide's pip packages, and ask Dependabot to rebase the ones that fall behind `main`; `dependabot.yml` gets a 3-day cooldown for Docker and pip. |
 | 0.82 | 2026-11-05 | Claude (Code), engineer | §3.3: the known limit found on the first run (an auto-merge made by `github-actions[bot]` starts no push-triggered workflow on `main`). |
+| 0.83 | 2026-12-21 | Claude (Code), engineer | §3.3: the pip allowlist also takes `guide/requirements.in`. Dependabot changes the pin there and the hashes in `requirements.txt` together, so the weekly `mkdocs-material` pull request (#429) was refused as touching a path outside the list. |
 
 Related: [Threat model](02-threat-model.md) · [Test plan](06-test-plan.md) · [Runbook](08-operations-runbook.md) · [AI docs](ai/)
 
@@ -327,7 +328,7 @@ A small workflow, `.github/workflows/dependabot-auto-merge.yml`, turns on GitHub
 | Allowed | Condition |
 |---|---|
 | Docker base images | A **digest-only** move of the same tag (the commit message has no `update-type`), changing only `backend/Dockerfile` or `backend/db/Dockerfile` |
-| The user guide's pip packages | A **minor or patch** step, changing only `guide/requirements.txt` |
+| The user guide's pip packages | A **minor or patch** step, changing only `guide/requirements.in` (the pin) and `guide/requirements.txt` (its hashes) |
 
 Everything else stays for a person: npm (Angular, `maplibre-gl`: a web merge deploys to production and the India boundary rule wants a look), Gradle, Maven, GitHub Actions and `firebase-tools` (the release and deploy path), every major, Docker version steps and the security-update groups. A new ecosystem or path is an owner decision: it is a change to `POLICY` in the script, with a test.
 
