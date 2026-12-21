@@ -69,6 +69,15 @@ class DecideTest(unittest.TestCase):
         self.assertFalse(ok)
         self.assertIn("major", reason)
 
+    def test_the_pip_pin_and_its_hashes_may_change_together(self):
+        ref = "dependabot/pip/guide/guide-pip-e7dbc60c8d"
+        both = ["guide/requirements.in", "guide/requirements.txt"]
+        self.assertTrue(auto.decide(pr(ref), bot(pip_msg("patch")), both)[0])
+        self.assertTrue(auto.decide(pr(ref), bot(pip_msg("patch")), ["guide/requirements.in"])[0])
+        ok, reason = auto.decide(pr(ref), bot(pip_msg("patch")), both + ["guide/mkdocs.yml"])
+        self.assertFalse(ok)
+        self.assertIn("outside the allowed paths", reason)
+
     def test_other_ecosystems_are_left_for_a_person(self):
         for eco in ("npm_and_yarn", "gradle", "maven", "github_actions"):
             ok, reason = auto.decide(pr(f"dependabot/{eco}/x"), bot(pip_msg("patch")), ["guide/requirements.txt"])
