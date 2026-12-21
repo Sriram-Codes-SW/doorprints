@@ -915,6 +915,15 @@ textarea[aria-invalid='true'] {
   }
 }
 
+/*
+ * The map's credits (attribution): MapLibre draws their links in a grey one shade off the text and without an
+ * underline, so a link cannot be told from the words around it (axe `link-in-text-block`, WCAG 1.4.1) once the credits
+ * are open, as they are after a language change. An underline tells them apart in both themes.
+ */
+.maplibregl-ctrl-attrib .maplibregl-ctrl-attrib-inner a {
+  text-decoration: underline;
+}
+
 .maplibregl-popup-content {
   padding: var(--space-2) var(--space-3);
   border-radius: 8px;
