@@ -22,7 +22,12 @@ import org.junit.jupiter.api.Test;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.Pattern;
 
 import java.util.UUID;
 
@@ -48,6 +53,16 @@ class ApiExceptionHandlerTest {
         @GetMapping("/library-with-cause")
         String libraryWithCause() {
             throw new IllegalArgumentException("outer", new IllegalStateException(MARKER));
+        }
+
+        record Pair(@Pattern(regexp = "[a-z]{1,5}") String type, @Pattern(regexp = "[0-9]{1,5}") String id) {
+        }
+
+        /** The shape of PUT /api/records/{type}/{id}: constrained path variables and a validated body. */
+        @PutMapping("/records/{type}/{id}")
+        String put(@PathVariable @Pattern(regexp = "[a-z]+") String type, @PathVariable @Pattern(regexp = "[a-z]+") String id,
+                   @Valid @RequestBody Pair dto) {
+            return "ok";
         }
 
         @GetMapping("/refusal")
@@ -76,5 +91,24 @@ class ApiExceptionHandlerTest {
     @Test
     void aDeliberateRefusalKeepsItsMessage() throws Exception {
         assertThat(body("/refusal", 400)).contains("leftAt must not be before arrivedAt");
+    }
+
+    /**
+     * The 400 for a body that breaks several constraints says the same words in the same order every time. It once came
+     * back in either order, and the ZAP API scan (TC-S-04) read that difference between its "AND 1=1" and "OR 1=1" answers
+     * as a SQL injection on PUT /api/records/{type}/{id} (rule 40018, Spring Boot 4.2.1, 2026-12-21).
+     */
+    @Test
+    void aBodyThatBreaksTwoConstraintsGetsOneAnswerEveryTime() throws Exception {
+        var answers = new java.util.TreeSet<String>();
+        for (int i = 0; i < 60; i++) {
+            var result = mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders
+                            .put("/records/abc/def").contentType("application/json")
+                            .content("{\"type\":\"John Doe AND 1=" + (i % 2) + "\",\"id\":\"John Doe\"}"))
+                    .andReturn();
+            assertThat(result.getResponse().getStatus()).isEqualTo(400);
+            answers.add(result.getResponse().getContentAsString());
+        }
+        assertThat(answers).as("distinct answers").hasSize(1);
     }
 }
