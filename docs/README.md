@@ -3,7 +3,7 @@
 | Field | Value |
 |---|---|
 | Document | SSDLC document index |
-| Version | 0.159 |
+| Version | 0.160 |
 | Date | 2026-12-21 |
 | Author | Claude (Cowork) |
 | Status | Draft |
@@ -57,6 +57,7 @@
 | 0.157 | 2026-11-05 | Claude (Code), engineer | The Survey of India review pack was sent (2026-11-05): ops/soi-review-pack.md v0.5, 14 v0.213. |
 | 0.158 | 2026-11-20 | Claude (Code), engineer | The Survey of India forwarded the review pack to its International Boundary Directorate for examination (2026-11-09): ops/soi-review-pack.md v0.6, 14 v0.214. |
 | 0.159 | 2026-12-21 | Claude (Code), engineer | The Survey of India boundary lines were merged (#375, squash `2129d7ee`): 14 v0.215 records the revert command. |
+| 0.160 | 2026-12-21 | Claude (Code), engineer | `firebase-tools` pinned at 15.40.0 (07 v0.85). |
 | 0.112 | 2026-10-06 | Claude | The review backlog: docs/01 v0.41, 06 v0.131 (section 10.1), 07 v0.60, 14 v0.89. |
 | 0.111 | 2026-10-06 | Claude | Full-system review fixes and the manual test checklist (`docs/ops/manual-test-checklist.md`): docs/07 v0.59, docs/14 v0.88. |
 | 0.110 | 2026-10-06 | Claude | Review fixes on PR #139: docs/10 v0.149, 06 v0.130, 15 v0.27. |

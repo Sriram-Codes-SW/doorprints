@@ -18,7 +18,7 @@
 # Installs the pinned firebase-tools CLI into .github/firebase-tools/node_modules, the only way web.yml gets it.
 # Owner: DevSecOps (.github/**).
 #
-# - Version: exact, from package.json here ("firebase-tools": "15.30.2"); Dependabot (npm, /.github/firebase-tools)
+# - Version: exact, from package.json here ("firebase-tools": "15.40.0"); Dependabot (npm, /.github/firebase-tools)
 #   proposes updates. Never `npx firebase-tools@latest`.
 # - Transitive tree: firebase-tools publishes an npm-shrinkwrap.json, which npm honours, so its dependency tree is
 #   fixed by the pinned version even before our own lock file exists.
@@ -26,7 +26,7 @@
 #   runs `npm ci`. Without it (the first runs: the registry could not be reached when this directory was written,
 #   so no lock file could be produced by hand) it runs `npm install`, warns, and the caller uploads the generated
 #   lock file as the artifact `firebase-tools-package-lock` for the owner to commit here.
-# - --ignore-scripts: no package install script runs. In the shrinkwrap of 15.30.2 only three production packages
+# - --ignore-scripts: no package install script runs. In the shrinkwrap of 15.40.0 only three production packages
 #   declare one: protobufjs (a version-notice postinstall), and the optional native modules re2 (used by superstatic,
 #   i.e. the local emulator, not by deploy) and fsevents (macOS only). The deploy path needs none of them.
 #
