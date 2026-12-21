@@ -46,7 +46,7 @@ android {
     // Everything that depends on the id follows it automatically: the FileProvider authority is
     // "${applicationId}.files" in the manifest and context.packageName + ".files" in code.
     namespace = "app.doorprints"
-    compileSdk = 37
+    compileSdk { version = release(37) { minorApiLevel = 1 } }
 
     defaultConfig {
         applicationId = "app.doorprints"
