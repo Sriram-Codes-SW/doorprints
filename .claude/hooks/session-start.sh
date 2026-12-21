@@ -32,7 +32,7 @@ fi
 ROOT="${CLAUDE_PROJECT_DIR:-$(pwd)}"
 SDK="$HOME/android-sdk"
 # Keep in step with compileSdk in android/app/build.gradle.kts and android/ui/build.gradle.kts.
-PLATFORM="platforms;android-37.0"
+PLATFORM="platforms;android-37.1"
 BUILD_TOOLS="build-tools;36.0.0"
 # https://developer.android.com/studio#command-line-tools-only (Linux); the zip is checked against its SHA-256.
 CLT_URL="https://dl.google.com/android/repository/commandlinetools-linux-13114758_latest.zip"

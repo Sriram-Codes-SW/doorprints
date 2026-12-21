@@ -21,22 +21,22 @@
 # 1.11.0, kotlinx-io 0.9.1 and OkHttp 5.5.0, so these are aligned rather than mixed.
 
 [versions]
-agp = "9.5.0"
-kotlin = "2.4.21"
-ksp = "2.3.13"
-ktor = "3.6.1"
+agp = "9.5.3"
+kotlin = "2.5.0"
+ksp = "2.3.16"
+ktor = "3.6.3"
 kotlinx-coroutines = "1.11.0"
-kotlinx-serialization = "1.12.0"
+kotlinx-serialization = "1.13.0"
 # The version Ktor 3.6.0 is built against (header note); :shared names it directly for CommonRepository's photo files.
-kotlinx-io = "0.9.2"
-compose-bom = "2026.09.00"
+kotlinx-io = "0.9.3"
+compose-bom = "2026.12.00"
 material-icons-core = "1.7.8"
 # Compose Multiplatform (JetBrains) for the :ui module (ADR-23). CMP 1.12.1 depends on androidx.compose ui/runtime/
 # foundation 1.12.1 on Android, material3 1.9.0 on androidx material3 1.4.0 and icons 1.7.3 on androidx 1.7.3. Gradle
 # takes the higher version, so CMP's androidx mapping must not be newer than the BOM's (2026.09.00: ui 1.12.1,
 # material3 1.4.0; icons stay at :app's 1.7.8). Check both again on every CMP or BOM bump.
-cmp = "1.12.2"
-cmp-material3 = "1.9.0"
+cmp = "1.13.0"
+cmp-material3 = "1.13.0"
 cmp-material-icons = "1.7.3"
 # JetBrains navigation and lifecycle for :ui commonMain (CMP-5): navigation-compose 2.9.2 (the newest stable; 2.10 is
 # beta), built on lifecycle 2.9.6, which Gradle raises to lifecycle 2.11.0 (built on Compose runtime 1.11, below CMP
@@ -47,7 +47,7 @@ jb-lifecycle = "2.11.0"
 # and CMP 1.12.1's ui-backhandler already resolve on iOS (it maps to androidx navigationevent 1.1.1), named here because
 # :ui calls it directly. Check it on every navigation or CMP bump.
 jb-navigationevent = "1.1.0"
-androidx-core = "1.19.1"
+androidx-core = "1.20.0"
 androidx-activity = "1.11.0"
 # navigation and lifecycle: the Android artifacts the JetBrains ones below map to (CMP-5). JetBrains navigation-compose
 # 2.9.2 depends on androidx navigation-compose 2.9.7 on Android, JetBrains lifecycle 2.11.0 on androidx lifecycle
@@ -70,16 +70,16 @@ play-services-auth = "22.0.0"
 # Google code scanner (QR scan of the Drive enrolment offer, owner decision 2026-10-06): Google's own screen scans, so the app
 # needs no CAMERA permission; the scanner module is fetched through Play services on first use.
 play-services-code-scanner = "16.1.0"
-coil = "3.6.3"
-maplibre = "13.7.1"
+coil = "3.7.0"
+maplibre = "13.8.0"
 junit = "4.13.2"
 # Android test harness (screenshot tests on the JVM, emulator smoke tests). Robolectric renders the app's real screens
 # on the JVM; Roborazzi records and compares their screenshots. androidx.test for the instrumented (emulator) tests.
-robolectric = "4.17"
-# The Android image the screenshot tests run on (ScreensScreenshotTest @Config(sdk = [35])); Robolectric 4.17 asks
+robolectric = "4.18.1"
+# The Android image the screenshot tests run on (ScreensScreenshotTest @Config(sdk = [35])); Robolectric 4.18.1 asks
 # for exactly this artifact for SDK 35. Move it with the sdk or the Robolectric version (app/build.gradle.kts).
-robolectric-android-all = "15-robolectric-13954326-i7"
-roborazzi = "1.77.0"
+robolectric-android-all = "15-robolectric-14663667-2-i7"
+roborazzi = "1.82.0"
 androidx-test-ext-junit = "1.3.0"
 androidx-test-runner = "1.7.0"
 androidx-test-core = "1.7.0"
