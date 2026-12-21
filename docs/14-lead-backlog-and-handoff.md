@@ -2,8 +2,8 @@
 
 | Field | Value |
 |---|---|
-| Version | 0.214 |
-| Date | 2026-11-20 |
+| Version | 0.215 |
+| Date | 2026-12-21 |
 | Owner | Sriram (product owner); lead: Claude |
 | Purpose | Everything pending at the end of the Cowork sessions of 2026-09-22..24, in one place, so a new Claude Code session (web or CLI) can continue without the old session's notes. Team-level tickets stay in [10](10-sprint-log.md) §12.7 (S4b-BL-1..183); this file lists the lead-level items and points to the rest. |
 
@@ -222,13 +222,14 @@
 | 0.212 | 2026-11-05 | Claude (Code), lead | N11 and §6: the Survey of India replied; S4b-BL-114 draws its lines on the web, Android and the iPhone (branch `feat/soi-boundary-data`); the owner's next steps are the review pack and the device look (TC-M-25). Synced with `main` on 2026-10-16 (the kinds refactor #373/#374 merged; the map-rules files stay kind-blind; web `india-boundaries.ts` now re-exports the Survey of India decoder from `india-boundaries-soi.ts`, split for the file-size budget); the pull request (#100) stays an open draft, not merged until the TC-M-25 device look and the Survey of India's answer. |
 | 0.213 | 2026-11-05 | Claude (Code), engineer | N16 and §6: the Survey of India review pack was sent on 2026-11-05 (owner; five-page PDF, follow-up mail in the same thread; see [ops/soi-review-pack.md](ops/soi-review-pack.md) v0.5); the mail says the lines will be published from 2026-11-20 on the basis of its reply of 2026-10-01 unless it asks for a change. The TC-M-25 device look stays the owner's. |
 | 0.214 | 2026-11-20 | Claude (Code), engineer | N16 and §6: on 2026-11-09 the Survey of India's Online Maps Portal team forwarded the owner's mail and the review pack to the International Boundary Directorate, Delhi, for examination ([ops/soi-review-pack.md](ops/soi-review-pack.md) v0.6); no answer from that directorate as of 2026-11-20, and no change was asked for. The TC-M-25 device look stays the owner's. |
+| 0.215 | 2026-12-21 | Claude (Code), engineer | S4b-BL-114 (#375) merged on the owner's instruction as squash commit `2129d7ee`; §1 records it and how to revert it (`git revert`, the base `50a743d6`). Not in `v0.1.1`. |
 
 ## 1. Where things stand (2026-10-21, everything built is merged to `main`)
 
 The history of each merged pull request is in [10](10-sprint-log.md) (the S4b-BL rows say *Done* with the pull request and
 commit) and the [CHANGELOG](../CHANGELOG.md); the architecture is one page, [16](16-architecture-overview.md). Earlier versions
 of this section (git history, up to 0.199) carry the per-pull-request detail of 2026-09-24..10-14. This section is only
-today's state. No pull request of work is open: the only open one is the old draft #375 (the Survey of India boundary lines, S4b-BL-114), which is not on `main` and so not in `v0.1.1`.
+today's state. No pull request of work is open. The Survey of India boundary lines (S4b-BL-114, #375) were merged into `main` on 2026-12-21 as one squash commit `2129d7eed538c8b32ec0b2c672b1576740a334cb`, after `v0.1.1`'s base, so they are not in `v0.1.1` and ship with the next release. **To undo them:** `git revert 2129d7eed538c8b32ec0b2c672b1576740a334cb` and a pull request; `main` just before it was `50a743d64bb0ebeef793a631d29341c44e97f513`. The change is data, map code and docs with no migration, so nothing else is needed.
 
 - **Shipped on `main`.**
   - **Website (live, https://doorprints.web.app, deployed by `web.yml`).** Houses with everything of N14 (criteria, rooms,
