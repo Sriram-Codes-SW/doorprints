@@ -53,7 +53,6 @@ import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.atomic.AtomicReference;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.Assertions.catchThrowable;
 
 /**
@@ -371,7 +370,7 @@ class VertexGenerateContentContractTest {
             """;
 
     @Test
-    void todayABlockedPromptAndASafetyFinishFailTheStructuredCallAfterOneRequest() {
+    void withoutTheAdvisorABlockedPromptFailsAndASafetyFinishComesBackEmptyAfterOneRequest() {
         var seen = new java.util.ArrayList<String>();
         for (var body : List.of(PROMPT_BLOCKED, ANSWER_BLOCKED)) {
             replies.clear();
@@ -388,16 +387,35 @@ class VertexGenerateContentContractTest {
             seen.add(outcome + " requests=" + requestBodies.size());
         }
         // Order is the loop's: first PROMPT_BLOCKED (promptFeedback.blockReason SAFETY, no candidates), then ANSWER_BLOCKED
-        // (candidate finishReason SAFETY). This pins TODAY's behaviour (observed in CI): both fail inside Spring AI with an
-        // internal exception, after one request, and neither reaches SafetyBlockAdvisor or a ProviderBlockedException. The prompt
-        // block is a NullPointerException without a classifiable cause. The candidate with no content was a
-        // NoSuchElementException up to Spring AI 2.0.1; from 2.0.2 the structured-output converter reads the empty text and
-        // Jackson throws a MismatchedInputException, which ProviderErrors.cause classifies as "model" (output that could not be
-        // read), as it does for any unreadable answer. A change in
-        // Spring AI that exposes the block reason (S4b-BL-233, docs/ai/ai-design.md 15.3) must change this test on purpose.
+        // (candidate finishReason SAFETY). This pins what Spring AI does by itself, with no advisor (observed in CI), always
+        // after one request. The prompt block is a NullPointerException without a classifiable cause. The candidate with no
+        // content was a NoSuchElementException up to Spring AI 2.0.1 and a Jackson MismatchedInputException (cause "model") in
+        // 2.0.2; since 2.1.1 it is NOT an exception: the call returns normally with an EMPTY text and a null entity. That empty
+        // success is the reason SafetyBlockAdvisor must name the block itself, from the finish reason the generation keeps, and
+        // not rely on Spring AI failing: the test below proves it with the production advisor. A change in Spring AI that
+        // exposes the block reason of a blocked prompt (S4b-BL-233, docs/ai/ai-design.md 15.3) must change this test on purpose.
         assertThat(seen).as("observed outcomes").containsExactly(
                 "threw java.lang.NullPointerException cause=null requests=1",
-                "threw tools.jackson.databind.exc.MismatchedInputException cause=model requests=1");
+                "returned entity=null text= requests=1");
+    }
+
+    /**
+     * Spring AI 2.1.1 returns a candidate with a SAFETY finish reason and no content as a normal, empty answer (the test
+     * above). With the production advisor that block is still named, after exactly one request: {@link
+     * app.doorprints.server.ai.SafetyBlockAdvisor} reads the finish reason of the generation, so the person gets the 422
+     * "declined" and never an empty answer that looks like a success (an empty Ask answer would read as "no match", an
+     * empty extraction as a blank draft).
+     */
+    @Test
+    void aSafetyFinishWithNoContentIsDeclinedByTheAdvisorAfterOneRequestNeverAnEmptySuccess() {
+        replies.add(new Reply(200, ANSWER_BLOCKED));
+        var client = ChatClient.builder(model(0)).defaultAdvisors(new app.doorprints.server.ai.SafetyBlockAdvisor()).build();
+
+        var thrown = catchThrowable(() -> client.prompt().user("q").call().responseEntity(ModelAnswer.class));
+
+        assertThat(thrown).isInstanceOf(app.doorprints.server.ai.ProviderBlockedException.class);
+        assertThat(ProviderErrors.isDeclined(thrown)).isTrue();
+        assertThat(requestBodies).as("never asked again").hasSize(1);
     }
 
     /**
@@ -444,11 +462,17 @@ class VertexGenerateContentContractTest {
     }
 
     @Test
-    void canaryMissingModelVersionBreaksSpringAi() {
-        // GoogleGenAiChatModel 2.0.1 calls modelVersion().get(): Vertex always sends it; if it ever stops, chat breaks.
+    void aResponseWithoutModelVersionIsReadAsAnAnswer() {
+        // This was a canary (canaryMissingModelVersionBreaksSpringAi): GoogleGenAiChatModel up to 2.0.2 called
+        // modelVersion().get(), so a Vertex response without modelVersion broke chat; the test was to flip on the day Spring AI
+        // fixed that, and nothing in the app worked around it (Vertex always sends the field). Spring AI 2.1.1 reads the answer
+        // without it, so the canary is now the regression pin: a response without modelVersion must stay readable.
         replies.add(new Reply(200, TEXT_RESPONSE.replace("\"modelVersion\": \"gemini-3.5-flash\",", "")));
 
-        assertThatThrownBy(() -> model(0).call(new Prompt("q"))).isInstanceOf(RuntimeException.class);
+        var response = model(0).call(new Prompt("q"));
+
+        assertThat(response.getResult().getOutput().getText()).contains("Blue gate in Indiranagar");
+        assertThat(requestBodies).hasSize(1);
     }
 
     @Test
