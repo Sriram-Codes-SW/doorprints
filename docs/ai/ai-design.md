@@ -85,6 +85,7 @@
 | v0.81   | 2026-10-15 | Claude (Code), engineer       | **8.9: the audio clip suite** (S4b-BL-224, voice PR 7): the eight CC0 clips, the manual `voice` suite, its metrics and the stop-rule line; [06](../06-test-plan.md) TC-AI-53. |
 | v0.82   | 2026-10-15 | Claude (Code), engineer       | **16.13: the server reads every kind, the house too, from its kind file** (kinds PR 28, [03](../03-design.md) §18.22, [06](../06-test-plan.md) TC-U-272..277; `feat/kinds-28-server-kind-reader`): the Extract, Ask and planner texts, the Extract answer's fields and the Ask document lines of the house and the school are data read by one code path; the house's output is the pinned bytes. 16.1 and 16.8 say where the house stands. |
 | v0.83   | 2026-11-05 | Claude (Code), engineer       | 15.3: the Vertex candidate-`SAFETY` shape under Spring AI 2.0.2 (`MismatchedInputException`, cause `model`); `VertexGenerateContentContractTest` updated with the Maven bumps. |
+| v0.84   | 2026-12-21 | Claude (Code), engineer       | 15.3 and the Vertex table (section 4): the Maven bumps of Dependabot #437 (Spring Boot 4.2.1, Spring AI 2.1.1). A Vertex candidate with a safety finish reason and no text now comes back from Spring AI as an empty success (empty text, null entity) instead of an exception; `SafetyBlockAdvisor` already reads its finish reason, so it is declined (422) after one request and never reaches the answer path as an empty success (test added). The `modelVersion` canary flipped (Spring AI reads a response without it) and is now a regression pin. |
 
 Status: implemented in `backend/` (package `app.doorprints.server.ai`), **off by default**. Not yet compiled in this
 sandbox (no Maven Central access) — CI compiles and runs the tests. Provider: AI Studio by default, Vertex AI with
@@ -371,7 +372,7 @@ for ADC) and `spring-ai-autoconfigure-model-google-genai`. Checked in tag `v2.0.
 | Gemini 3 thought signatures | read from response parts into message metadata and sent back on the first `functionCall` part of the next turn (Gemini 3 rejects a function-call turn without it) | same, `responseCandidateToGeneration` |
 | Retries | Spring AI's `RetryTemplate` retries only `TransientAiException`, but the model wraps SDK errors in a plain `RuntimeException`, so retries come from the SDK's `RetryInterceptor` (default 5 attempts on 408/429/5xx, no `Retry-After`, and it sleeps once more after the last failed attempt) | java-genai `RetryInterceptor` |
 | Errors | `ClientException` / `ServerException` extend `ApiException(code, status, message)`; `status` is the HTTP reason phrase, the google.rpc `status` is in the message | java-genai `errors/ApiException` |
-| Response needs | `modelVersion` is read with `Optional.get()`: a response without it would fail (canary test) | `GoogleGenAiChatModel#internalCall` |
+| Response needs | Up to 2.0.2 `modelVersion` was read with `Optional.get()` and a response without it failed (a canary test pinned that); 2.1.1 reads the answer without it, and the test now pins that | `GoogleGenAiChatModel#internalCall` |
 
 The app does not use the auto-configured client: `app.doorprints.server.ai.vertex.VertexAiConfiguration` defines the
 `Client` bean (the starter's is `@ConditionalOnMissingBean`) with `vertexAI(true)`, explicit `project`/`location`, ADC
@@ -438,7 +439,7 @@ about cross-endpoint vector differences).
 **Contract tests** (no network, no credentials): `VertexGenerateContentContractTest` runs ChatClient →
 `GoogleGenAiChatModel` → the production `Client` factory → a local HTTP server: plain answer (path, bearer token, no
 API key header), Ask structured output, planner function-call round trip that must send the thought signature back,
-canary for a missing `modelVersion`, 429 `RESOURCE_EXHAUSTED` (bounded retries, classified as quota, 503 +
+a response without `modelVersion` still read (the former canary), 429 `RESOURCE_EXHAUSTED` (bounded retries, classified as quota, 503 +
 `code: AI_QUOTA_EXHAUSTED` + `Retry-After`), 403 `PERMISSION_DENIED` (not retried, not quota).
 `VertexEmbeddingContractTest`: `embedContent` (one call per text, bearer, no key header), `predict` for
 `gemini-embedding-001` (snake-case `task_type`, quota-project header), 429 with and without `RetryInfo`, 403
@@ -1951,14 +1952,14 @@ text*, the Connect and Settings *Test*), in the same live region, so it is annou
 
 ### 15.3 The server (S4b-BL-233: partly mapped, v0.77)
 
-**Since v0.77** a finish reason that names the provider's safety system (`content_filter`, `SAFETY`, `PROHIBITED_CONTENT`, `BLOCKLIST`, `SPII`, `RECITATION`) is seen by `SafetyBlockAdvisor` before the services read the answer, and an HTTP 400 `content_policy_violation` / `content_filter` is read by `ProviderErrors.isDeclined`; both are answered **422** `AI_DECLINED`, `retryable: false`, with none of the provider's words, and the website and the phones word it as declined (15.1). The OpenAI-shaped vectors `blockedResponses` run through the real stack (`GeminiOpenAiChatContractTest`); on Vertex a candidate that keeps text with a safety finish reason is declined (`VertexGenerateContentContractTest`). **What stays a 503**, pinned by the tests below: a blocked prompt on Vertex (Spring AI keeps no `promptFeedback`, and an empty answer is generic in the vectors), a Vertex candidate with a safety finish reason and no text (a `NoSuchElementException` inside Spring AI), and the OpenAI `message.refusal`. What the code did before v0.77 follows.
+**Since v0.77** a finish reason that names the provider's safety system (`content_filter`, `SAFETY`, `PROHIBITED_CONTENT`, `BLOCKLIST`, `SPII`, `RECITATION`) is seen by `SafetyBlockAdvisor` before the services read the answer, and an HTTP 400 `content_policy_violation` / `content_filter` is read by `ProviderErrors.isDeclined`; both are answered **422** `AI_DECLINED`, `retryable: false`, with none of the provider's words, and the website and the phones word it as declined (15.1). The OpenAI-shaped vectors `blockedResponses` run through the real stack (`GeminiOpenAiChatContractTest`); on Vertex a candidate that keeps text with a safety finish reason is declined (`VertexGenerateContentContractTest`). **What stays a 503**, pinned by the tests below: a blocked prompt on Vertex (Spring AI keeps no `promptFeedback`, and an empty answer is generic in the vectors), and the OpenAI `message.refusal`. **A Vertex candidate with a safety finish reason and no text is declined (422) since the production advisor reads its finish reason** (v0.84: Spring AI 2.1.1 no longer throws for it but returns an empty text and a null entity, so the block is named from the finish reason, never from an exception; `VertexGenerateContentContractTest` pins both the library's empty return and the advisor's `ProviderBlockedException` after one request). What the code did before v0.77 follows.
 
 Nothing on the server reads a provider's block, so today it surfaces as an internal failure that the services turn into a
 generic, retryable 503 ("unavailable or its free quota is exhausted"), which is the wrong words for a block. Observed in the
 contract tests (CI, 2026-10-10), each after exactly one request and with no cause `ProviderErrors.cause` can classify:
 
 - **Vertex AI** (`VertexGenerateContentContractTest`): a blocked prompt (`promptFeedback.blockReason` `SAFETY`, no candidates)
-  throws a `NullPointerException`; a candidate with `finishReason` `SAFETY` threw a `NoSuchElementException` (since Spring AI 2.0.2 it throws a Jackson `MismatchedInputException` on the empty text, which `ProviderErrors.cause` classifies as `model`; still one request, still not a block the advisor sees).
+  throws a `NullPointerException`; a candidate with `finishReason` `SAFETY` threw a `NoSuchElementException` (Spring AI 2.0.2: a Jackson `MismatchedInputException` on the empty text, cause `model`; 2.1.1: no exception, the call returns an empty text and a null entity after one request, and the advisor sees the finish reason and declines it).
 - **AI Studio / OpenAI-compatible** (`GeminiOpenAiChatContractTest`): `finish_reason` `content_filter` with no content gives an
   empty answer carrying that finish reason, and the structured call (`responseEntity`) throws a `RuntimeException`; an HTTP 400
   `content_policy_violation` throws a `RuntimeException`, quota is false and `ProviderErrors.cause` is null (a 400 is "ours").
@@ -1970,7 +1971,7 @@ with `code` `content_filter` for a filtered prompt ([Z1], scenario 3). Both code
 
 ### 15.4 Planned follow-ups (not in this change)
 
-- S4b-BL-233 (done in part, v0.77, 15.3): a safety block on the server is a 422 "declined"; the Vertex no-text and blocked-prompt cases and the OpenAI refusal remain.
+- S4b-BL-233 (done in part, v0.77, 15.3): a safety block on the server is a 422 "declined" (the Vertex no-text candidate too, v0.84); the Vertex blocked-prompt case and the OpenAI refusal remain.
 - S4b-BL-234 (done, 16.11): the prompt rule "do not repeat abusive words, stay neutral and factual" is in the Extract, Ask
   and Plan system texts of the house and of the school, with the pins and parity vectors re-pinned once.
 - S4b-BL-235: informational eval cases with abuse and expletives for the spoken-style set and the hostile address set (no

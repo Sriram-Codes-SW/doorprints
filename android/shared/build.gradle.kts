@@ -35,7 +35,7 @@ kotlin {
     // AGP 9 name for the Android target of a KMP library (androidLibrary {} is deprecated since AGP 9.1).
     android {
         namespace = "app.doorprints.shared"
-        compileSdk = 37
+        compileSdk { version = release(37) { minorApiLevel = 1 } }
         minSdk = 26
         compilerOptions.jvmTarget = JvmTarget.JVM_17
         // Host (JVM) tests are off by default in this plugin; they run commonTest + androidHostTest as the Gradle

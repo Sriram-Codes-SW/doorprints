@@ -81,6 +81,10 @@ updates:
         update-types: [version-update:semver-major]
       - dependency-name: "typescript"
         update-types: [version-update:semver-major, version-update:semver-minor]
+      # jsdom 31 changes how File and Blob behave; two specs in house-photos.spec.ts fail on it (PR #423, 2026-12-21).
+      # It moves by hand once those specs are adapted.
+      - dependency-name: "jsdom"
+        update-types: [version-update:semver-major]
 
   # The Firebase CLI that deploys the web app (.github/workflows/web.yml, job deploy-firebase; owner DevSecOps).
   # firebase-tools is pinned to one exact version and runs with the deploy credential, so every update, majors
@@ -135,6 +139,11 @@ updates:
         applies-to: security-updates
         patterns: ["*"]
     ignore:
+      # The Robolectric image is chosen per Android level (the one of the unit tests is SDK 35, "15-robolectric-..."),
+      # so a jump to another level's image (PR #427, "17-robolectric-...") is not an update; the build number inside
+      # the level still moves with the SDK upgrade by hand.
+      - dependency-name: "org.robolectric:android-all-instrumented"
+        update-types: [version-update:semver-major]
       - dependency-name: "com.android.application"
         update-types: [version-update:semver-major]
       # Plugin of the KMP module android/shared (Sprint 3.5); same version as AGP, so it moves with the manual AGP upgrade.

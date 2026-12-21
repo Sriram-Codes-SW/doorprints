@@ -30,3 +30,7 @@ tools/guide-shots/out/
 
 # Agent sessions on a fresh clone create their git worktrees here
 .claude/worktrees/
+
+# Python bytecode (the CI helper scripts in .github/scripts are run and tested with python3)
+__pycache__/
+*.pyc
