@@ -46,24 +46,29 @@ public class ApiExceptionHandler {
     }
 
     /**
-     * Validation failure of a request body: 400 listing each field and its message.
+     * Validation failure of a request body: 400 listing each field and its message. Sorted: the violations come from a
+     * set, so their order differs between requests, and an answer that changes with no change in the request reads as a
+     * SQL injection to the ZAP API scan (rule 40018 on PUT /api/records, 2026-12-21).
      */
     @ExceptionHandler(MethodArgumentNotValidException.class)
     public ProblemDetail invalid(MethodArgumentNotValidException e) {
         var detail = e.getBindingResult().getFieldErrors().stream()
                 .map(f -> f.getField() + ": " + f.getDefaultMessage())
+                .sorted()
                 .collect(Collectors.joining("; "));
         return ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, detail);
     }
 
     /**
-     * Validation failure of a path or query parameter: 400 naming the parameter and its message.
+     * Validation failure of a path or query parameter, or (once a method has such a constraint) of its body: 400 naming
+     * the parameter and its messages, in a fixed order (see {@link #invalid}; Spring Boot 4.2 made the body's two
+     * {@code @Pattern} messages of a record arrive in either order).
      */
     @ExceptionHandler(HandlerMethodValidationException.class)
     public ProblemDetail invalidParams(HandlerMethodValidationException e) {
         var detail = e.getParameterValidationResults().stream()
                 .map(r -> r.getMethodParameter().getParameterName() + ": " + r.getResolvableErrors().stream()
-                        .map(err -> err.getDefaultMessage()).collect(Collectors.joining(", ")))
+                        .map(err -> String.valueOf(err.getDefaultMessage())).sorted().collect(Collectors.joining(", ")))
                 .collect(Collectors.joining("; "));
         return ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, detail.isBlank() ? "Invalid request" : detail);
     }

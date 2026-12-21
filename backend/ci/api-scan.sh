@@ -138,12 +138,36 @@ report = json.load(open(sys.argv[1]))
 alerts = [a for site in report.get("site", []) for a in site.get("alerts", [])]
 risk = {"3": "High", "2": "Medium", "1": "Low", "0": "Informational"}
 high = 0
+
+
+def clip(value, n=300):
+    text = " ".join(str(value if value is not None else "").split())
+    return text[:n] + ("..." if len(text) > n else "")
+
+
+def evidence(a):
+    """Prints what ZAP saw for a High alert, so a false positive can be told from a real one in the job log. Request
+    headers are not printed (they carry this run's throwaway key); each value is cut to 300 characters."""
+    print(f"::group::evidence for {a.get('name')} (rule {a.get('pluginid')})")
+    for inst in a.get("instances", []):
+        for field in ("uri", "method", "param", "attack", "evidence", "otherinfo"):
+            print(f"  {field}: {clip(inst.get(field))}")
+        for field in ("requestbody", "responseheader", "responsebody"):
+            if inst.get(field):
+                print(f"  {field}: {clip(inst.get(field))}")
+        for field in ("status", "statuscode", "response-status"):
+            if inst.get(field):
+                print(f"  {field}: {inst.get(field)}")
+        print("  ---")
+    print("::endgroup::")
+
 for a in sorted(alerts, key=lambda a: -int(a.get("riskcode", "0"))):
     level = risk.get(a.get("riskcode", "0"), "?")
     print(f"{level:13} {a.get('pluginid', '?'):>6}  {a.get('name', '?')}  ({len(a.get('instances', []))} instances)")
     if a.get("riskcode") == "3":
         high += 1
         print(f"::error::ZAP High-risk alert: {a.get('name')} (rule {a.get('pluginid')})")
+        evidence(a)
 print(f"{len(alerts)} alert types, {high} High.")
 sys.exit(1 if high else 0)
 PY
