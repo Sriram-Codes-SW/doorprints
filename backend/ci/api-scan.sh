@@ -46,7 +46,7 @@ cp "$spec" "$out/openapi.json"
 chmod 777 "$out"
 
 cleanup() {
-  docker rm -f "$net-proxy" "$net-api" "$net-db" >/dev/null 2>&1 || true
+  docker rm -f "$net-api" "$net-db" >/dev/null 2>&1 || true
   docker network rm "$net" >/dev/null 2>&1 || true
 }
 trap cleanup EXIT
@@ -69,7 +69,7 @@ done
 # reason: after 5 starts from the scanner's one address /api/pair/start answered 429 and ZAP read the difference between
 # its boolean payloads as a "SQL injection" on deviceName (a bind parameter; S4b-BL-191). The caps have their own tests
 # (device/PairingAdmissionTest, device/PairingFloodIntegrationTest), which run with the defaults.
-docker run -d --name "$net-api" --network "$net" --network-alias api-real \
+docker run -d --name "$net-api" --network "$net" --network-alias api \
   -e DB_URL=jdbc:postgresql://db:5432/doorprints -e DB_USER=doorprints -e DB_PASSWORD=doorprints \
   -e APP_API_KEY="$key" -e APP_AI_ENABLED=false -e APP_MCP_ENABLED=false \
   -e RATE_LIMIT_PER_MINUTE=1000000 -e RATE_LIMIT_BURST=1000000 \
@@ -77,7 +77,7 @@ docker run -d --name "$net-api" --network "$net" --network-alias api-real \
   -e PAIRING_MAX_OPEN=1000000 -e PAIRING_MAX_PER_SOURCE=1000000 "$api_image" >/dev/null
 up=0
 for _ in $(seq 1 90); do
-  if docker exec "$net-db" bash -c 'exec 3<>/dev/tcp/api-real/8080 && printf "GET /actuator/health HTTP/1.0\r\n\r\n" >&3 && grep -q "\"UP\"" <&3' 2>/dev/null; then
+  if docker exec "$net-db" bash -c 'exec 3<>/dev/tcp/api/8080 && printf "GET /actuator/health HTTP/1.0\r\n\r\n" >&3 && grep -q "\"UP\"" <&3' 2>/dev/null; then
     up=1
     break
   fi
@@ -106,17 +106,6 @@ if [ "$pulled" != 1 ]; then
   exit 1
 fi
 
-# The scan reaches the API through a pass-through proxy (zap-trace-proxy.py) that logs the status and the start of the
-# answer of every PUT /api/records/** to $out/trace.log, which is printed when ZAP reports rule 40018 (below). It changes
-# nothing in the requests or the answers.
-cp "$(dirname "$0")/zap-trace-proxy.py" "$out/zap-trace-proxy.py"
-docker run -d --name "$net-proxy" --network "$net" --network-alias api --entrypoint python3 \
-  -v "$(cd "$out" && pwd):/zap/wrk:rw" "$zap_image" /zap/wrk/zap-trace-proxy.py api-real:8080 /zap/wrk/trace.log >/dev/null
-for _ in $(seq 1 20); do
-  docker exec "$net-db" bash -c 'exec 3<>/dev/tcp/api/8080 && printf "GET /actuator/health HTTP/1.0\r\n\r\n" >&3 && grep -q "\"UP\"" <&3' 2>/dev/null && break
-  sleep 1
-done
-
 # -O: the description names the test's random localhost port; scan the container instead. -I: warnings alone do not
 # fail the run here (the High check below decides). -T: at most 10 minutes of active scan. The replacer adds the key
 # to every request.
@@ -142,37 +131,6 @@ if [ ! -s "$out/zap.json" ]; then
   exit 1
 fi
 
-# Diagnostics only (never changes the verdict): when ZAP reported a SQL injection (rule 40018), replay its boolean pairs on
-# PUT /api/records/{type}/{id} from inside the network and print the status and the first 300 characters of each answer,
-# so the job log shows whether the two answers really differ and why (the report holds no response bodies). The key
-# goes in through the environment and is never printed. The database is the scan's throwaway one.
-if grep -q '"pluginid": *"40018"' "$out/zap.json"; then
-  echo "::group::what the API answered to the boolean payloads on PUT /api/records (from the proxy's trace.log)"
-  grep -E "1%3D1|1%3D2|1=1|1=2" "$out/trace.log" 2>/dev/null | cut -c1-700 | head -80 || true
-  echo "::endgroup::"
-  echo "::group::replay of the SQL injection pairs on PUT /api/records (diagnostic)"
-  docker run --rm --network "$net" -e KEY="$key" --entrypoint python3 "$zap_image" -c '
-import os, urllib.request, urllib.parse
-key = os.environ["KEY"]
-def send(path, body, ctype="application/json"):
-    req = urllib.request.Request("http://api:8080" + path, data=body.encode(), method="PUT",
-                                 headers={"X-API-Key": key, "Content-Type": ctype})
-    try:
-        r = urllib.request.urlopen(req, timeout=20)
-        status, text = r.status, r.read().decode("utf-8", "replace")
-    except urllib.error.HTTPError as e:
-        status, text = e.code, e.read().decode("utf-8", "replace")
-    print(f"PUT {path} body={body[:40]!r} -> {status} {text[:300]!r}")
-    return status, text
-for v in ["John Doe AND 1=1", "John Doe OR 1=1", "John Doe AND 1=2", "John Doe\x27 AND \x271\x27=\x271\x27 --", "John Doe\x27 AND \x271\x27=\x272\x27 --"]:
-    q = urllib.parse.quote(v, safe="")
-    send("/api/records/type/" + q, "{}")
-    send("/api/records/" + q + "/id", "{}")
-    send("/api/records/type/id", "{\"type\":\"type\",\"id\":\"id\",\"updatedAt\":\"2026-01-01T00:00:00Z\",\"deleted\":false,\"payload\":\"" + v.replace("\x27", "\\u0027") + "\"}")
-' 2>&1 | cut -c1-700 || true
-  echo "::endgroup::"
-fi
-
 # The threshold (docs/06 section 11): no High-risk alert. Medium and lower are listed for the release review.
 python3 - "$out/zap.json" <<'PY'
 import json, sys
@@ -192,9 +150,8 @@ def evidence(a):
     headers are not printed (they carry this run's throwaway key); each value is cut to 300 characters."""
     print(f"::group::evidence for {a.get('name')} (rule {a.get('pluginid')})")
     for inst in a.get("instances", []):
-        for field in ("uri", "method", "param", "attack", "evidence"):
+        for field in ("uri", "method", "param", "attack", "evidence", "otherinfo"):
             print(f"  {field}: {clip(inst.get(field))}")
-        print(f"  otherinfo: {clip(inst.get('otherinfo'), 1200)}")
         for field in ("requestbody", "responseheader", "responsebody"):
             if inst.get(field):
                 print(f"  {field}: {clip(inst.get(field))}")
