@@ -21,7 +21,7 @@
 # 18-3.6/Dockerfile), which already has the PGDG apt repository configured, so the matching
 # pgvector package (0.8.x at the time of writing) installs straight from apt.
 # Supabase and most managed Postgres offerings ship both extensions already.
-FROM postgis/postgis:18-3.7@sha256:7ef5be7f9886f2e5d47862ab9beb1f69e773e72d0148efaf77354784ed532142
+FROM postgis/postgis:18-3.7@sha256:5444531ee802df86c55f9c9b36f95b1c56b99768278c48105e9e927fe8359a7a
 
 # Package installation needs root; the image switches to the unprivileged user right after.
 RUN apt-get update \
